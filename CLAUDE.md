@@ -66,6 +66,12 @@ serves VS Code at the same time. Two rules follow, and both are load-bearing:
 shells, so `~/.bashrc` never runs and an activated mise never reaches the Bash tool. The shims need
 no activation.
 
+**Each Node project gets a container-only `node_modules` volume.** The bind mount shares the
+host install, which holds macOS binaries such as `@typescript/typescript-darwin-arm64`. Linux
+cannot run them, and `npm ci` in the container would break the host. The volume in
+`../.devcontainer/docker-compose.yml` hides the host copy in the container only. A new volume
+mounts as root, so `post-create.sh` gives it to `vscode`. Add both lines for each new project.
+
 **`cw` starts the container when VS Code has not.** `docker compose up -d` does **not** run
 `post-create.sh` — that is a devcontainer lifecycle hook, not a compose feature. Such a container
 can therefore lack Ruby and Claude Code, which live in the `home-local` volume. `session-setup.sh`
@@ -82,7 +88,10 @@ that built-in plugin. The plugin reads the cwd one time, at `session.start`, and
 updates it. `/feature` enters the worktree after the start, so the plugin diffs the clean main
 checkout and shows an empty panel. With `enabledPlugins` set to `false`, the old panel serves
 `/diff`, and it reads the live cwd — tested in a real session. Set the key in the jq filter in
-`bin/cwl` and in `image/settings.json`. Turn the plugin on again only when it follows the cwd.
+`bin/cwl` and in the `--settings` JSON in `bin/cw`. Keep it in `image/settings.json` too, but
+that file is only a seed: `session-setup.sh` copies it only when the `claude-config` volume has no
+`settings.json`, so it never reaches an existing volume. Turn the plugin on again only when it
+follows the cwd.
 
 **Edit the settings in the jq filter in `bin/cwl`** (around line 221). The launcher writes a
 per-session `settings.json` into a temp directory and passes it with `--settings`. Do not put
