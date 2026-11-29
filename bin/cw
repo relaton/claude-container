@@ -149,7 +149,13 @@ STE
 # --allow-dangerously-skip-permissions so that, after you approve, you can run
 # the implementation autonomously without per-edit prompts (approve the plan with
 # "accept edits", or Shift+Tab to the bypass mode it adds to the cycle).
-cmd=(claude --permission-mode plan --allow-dangerously-skip-permissions --append-system-prompt "${style_prompt}")
+# Turn off cc-plugin-diff for this session. The plugin reads the cwd one time, at the
+# session start. /feature enters the worktree later, so the plugin diffs the main checkout.
+# With the plugin off, the old /diff panel reads the live cwd. The key goes on the command
+# line because session-setup.sh never overwrites a ~/.claude/settings.json that the volume
+# already holds, and that file is shared with VS Code.
+cw_settings='{"enabledPlugins":{"cc-plugin-diff@builtin":false}}'
+cmd=(claude --settings "${cw_settings}" --permission-mode plan --allow-dangerously-skip-permissions --append-system-prompt "${style_prompt}")
 if [[ -n "$task" ]]; then
   cmd+=("/feature ${task}")
 fi
