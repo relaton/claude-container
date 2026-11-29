@@ -479,7 +479,7 @@ runs `docker exec` into the same one. Ruby, the gems and Claude Code live in the
 `ribose-dev_home-local` volume, the login and history in `ribose-dev_claude-config`, so each
 installs once and both see the same versions.
 
-Four consequences to know about:
+Five consequences to know about:
 
 - **`cw` has no write boundary.** The container mounts the tree read-write for VS Code, and an
   `exec` into it inherits that. See the boundary table above.
@@ -491,6 +491,10 @@ Four consequences to know about:
   entrypoint would wrap that command. `cw` runs `cw-session-setup` as the command of its `exec`.
 - A `bundle install` in a VS Code terminal and one in a `cw` session write the same `GEM_HOME`.
   mise installs are idempotent, but two gem installs at the same time can race. Run one at a time.
+- **A Node project has two `node_modules`.** The host install holds macOS binaries, and the
+  Linux container cannot run them. A named volume hides the host copy inside the container only.
+  Run `npm ci` one time in the container. For a new Node project, add a volume line to
+  `../.devcontainer/docker-compose.yml` and a `chown` line to `post-create.sh`, then rebuild.
 
 ## Notes & caveats
 
