@@ -95,7 +95,11 @@ Other forms:
 cw                                          # bare: repo from $PWD, interactive; type /feature yourself
 cw relaton/relaton-bib "add retry logic"   # explicit repo, from anywhere
 cw relaton/relaton-bib                      # interactive; type /feature yourself
+cw relaton/relaton-bib -- --name relaton    # options after -- go to claude
 ```
+
+Put `claude` options after `--`. The words before `--` are the task. `cw --name relaton` without
+`--` stops with an error, because it does not send an option as a task.
 
 Bare `cw` (no options) just opens an interactive Claude session in the current repo — no task is
 passed, so `/feature` isn't auto-invoked; run it yourself when you're ready.
@@ -179,7 +183,12 @@ Identical to `cw`:
 cd workspace/relaton/support
 cwl "add retry logic to the HTTP client"
 # or:  cwl relaton/support "add retry logic to the HTTP client"
+# or:  cwl relaton/support "add retry logic" -- --name relaton
 ```
+
+`cwl` also sends the words after `--` to `claude`. It refuses the options that change the
+boundary: `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions`, `--settings`,
+`--setting-sources` and `--permission-mode`.
 
 `CWL_DRY_RUN=1 cwl <org>/<repo>` prints the resolved boundary and keeps the generated settings
 file for inspection. `CWL_EXTRA_DOMAINS="host,*.example.com"` widens the network allowlist, and

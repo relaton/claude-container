@@ -5,6 +5,7 @@
 # Usage:
 #   cd ribose/<org>/<repo> && cwl ["task description"]   # derive repo from $PWD
 #   cwl <org>/<repo> ["task description"]                 # explicit repo
+#   cwl [<org>/<repo>] ["task description"] -- <claude options>  # e.g. -- --name relaton
 #
 # Host-native counterpart to `cw`. The container's boundary is a mount namespace;
 # here it is two layers:
@@ -61,7 +62,34 @@ repo="${target#*/}"
 [[ -d "${RIBOSE_ROOT}/${target}/.git" || -f "${RIBOSE_ROOT}/${target}/.git" ]] \
   || die "${target} is not a git repo (${RIBOSE_ROOT}/${target})."
 
-task="$*"
+# Words after the first `--` go to claude as they are. The words before it are the task.
+task_words=()
+claude_args=()
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == "--" ]]; then
+    shift
+    claude_args=("$@")
+    break
+  fi
+  task_words+=("$1")
+  shift
+done
+task="${task_words[*]-}"
+[[ "$task" != -* ]] \
+  || die "'${task%% *}' looks like a claude option. Put claude options after --.
+     e.g.  cwl relaton/relaton-bib \"add retry logic\" -- --name relaton"
+
+# A pass-through option must not replace the boundary: the deny rules, the generated
+# settings, or plan mode.
+for arg in ${claude_args[@]+"${claude_args[@]}"}; do
+  case "$arg" in
+    --dangerously-skip-permissions|--dangerously-skip-permissions=*|\
+    --allow-dangerously-skip-permissions|--allow-dangerously-skip-permissions=*|\
+    --settings|--settings=*|--setting-sources|--setting-sources=*|\
+    --permission-mode|--permission-mode=*)
+      die "${arg%%=*} is not allowed: it changes the write boundary." ;;
+  esac
+done
 repo_path="${RIBOSE_ROOT}/${target}"
 
 command -v jq >/dev/null 2>&1 || die "jq not found (brew install jq)."
@@ -441,6 +469,7 @@ process_drops() {
 # context. Writes are still confined: the sandbox limits Bash to the cwd, and the Edit
 # deny rules above cover the file tools.
 cmd=(env "CLAUDE_ENV_FILE=${env_file}" claude --settings "${cfg}" --add-dir "${RIBOSE_ROOT}" --permission-mode plan --append-system-prompt "${style_prompt}")
+cmd+=(${claude_args[@]+"${claude_args[@]}"})
 [[ -n "$task" ]] && cmd+=("/feature ${task}")
 
 echo "cwl: project=${target}  (no container; writes confined to this repo plus ${CW_HANDOFFS})" >&2

@@ -5,6 +5,7 @@
 # Usage:
 #   cd ribose/<org>/<repo> && cw ["task description"]   # derive repo from $PWD
 #   cw <org>/<repo> ["task description"]                 # explicit repo
+#   cw [<org>/<repo>] ["task description"] -- <claude options>  # e.g. -- --name relaton
 #
 # The session runs inside the workspace devcontainer (../.devcontainer), through
 # `docker exec`. One container serves VS Code and every cw session, so Ruby, the
@@ -47,7 +48,22 @@ repo="${target#*/}"
 [[ -d "${RIBOSE_ROOT}/${target}/.git" || -f "${RIBOSE_ROOT}/${target}/.git" ]] \
   || die "${target} is not a git repo (${RIBOSE_ROOT}/${target})."
 
-task="$*"
+# Words after the first `--` go to claude as they are. The words before it are the task.
+task_words=()
+claude_args=()
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == "--" ]]; then
+    shift
+    claude_args=("$@")
+    break
+  fi
+  task_words+=("$1")
+  shift
+done
+task="${task_words[*]-}"
+[[ "$task" != -* ]] \
+  || die "'${task%% *}' looks like a claude option. Put claude options after --.
+     e.g.  cw relaton/relaton-bib \"add retry logic\" -- --name relaton"
 
 [[ -f "${COMPOSE_FILE}" ]] \
   || die "no devcontainer at ${COMPOSE_FILE}."
@@ -156,6 +172,7 @@ STE
 # already holds, and that file is shared with VS Code.
 cw_settings='{"enabledPlugins":{"cc-plugin-diff@builtin":false}}'
 cmd=(claude --settings "${cw_settings}" --permission-mode plan --allow-dangerously-skip-permissions --append-system-prompt "${style_prompt}")
+cmd+=(${claude_args[@]+"${claude_args[@]}"})
 if [[ -n "$task" ]]; then
   cmd+=("/feature ${task}")
 fi

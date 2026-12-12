@@ -141,6 +141,12 @@ confirms on the terminal, the runner re-checks every claim itself (the path is i
 `git worktree remove` never gets `--force`. `git branch -D` needs `merged` in the third field, which
 Step 9 writes only on `gh` evidence. The queue is consumed on every run, answered or not.
 
+**`cwl` refuses pass-through options that change the boundary.** Both launchers send the words
+after `--` to `claude`. In `cwl`, a `case` refuses `--dangerously-skip-permissions`,
+`--allow-dangerously-skip-permissions`, `--settings`, `--setting-sources` and `--permission-mode`.
+Each one can skip the deny rules, replace the generated settings, or leave plan mode. Add a new
+`claude` flag to that list when it has the same effect.
+
 **`cwl` must not `exec` the session.** The launcher has to outlive Claude Code to run the queue
 above. `exec` also skipped the `EXIT` trap, so every session leaked its generated settings directory
 into `$TMPDIR`.
