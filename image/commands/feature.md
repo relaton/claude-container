@@ -26,13 +26,16 @@ deletes the worktree and the branch outside the gate. Step 9 removes a worktree,
 
 - **Single-project boundary.** The current repo (your working directory) is the ONLY project
   you may modify. Every other project in the workspace is **readable but not writable** — you may
-  read them for context, but any write to them will fail. **Never** try to edit them.
-  The one exception is the shared inbox at `$CW_HANDOFFS`, which IS writable: it takes
+  read them for context. Under `cwl` any write to them fails. Under `cw` nothing stops the write,
+  so this rule is the boundary. **Never** try to edit them.
+  The first exception is the shared inbox at `$CW_HANDOFFS`, which IS writable: it takes
   hand-off prompts (Step 8), and Step 9 moves a finished one into `$CW_HANDOFFS/done/`. Nothing
   else. Never put code there, and never treat it as a way around the boundary.
+  The second exception is a **dependency fix** (Step 8): after the user approves it at gate 4, a
+  subagent may fix a blocking bug in one named repo, in a new worktree of that repo.
 - **You stop when the work is done — you do not finalize it on your own.** Your job ends at Step 7:
   implement, test, review, then show the user the diff and stop. (Steps 8 and 9 are conditional —
-  they run only when the task needs a hand-off, or when the user approves a cleanup.) **Do not
+  they run only when the task needs a cross-project change, or when the user approves a cleanup.) **Do not
   `git commit`, `git add`, `git push`, `git merge`, `gh pr create`, or `gh pr merge` on your own
   initiative** — leave the changes as uncommitted working-tree edits on the chosen branch/worktree.
   The user reviews them and decides what to commit, merge, or open a PR for — that is their call, in
@@ -41,7 +44,8 @@ deletes the worktree and the branch outside the gate. Step 9 removes a worktree,
 - **Mandatory human gates** — you MUST stop and use `AskUserQuestion` (or wait for an explicit
   user reply) at each of these, and never skip them:
   1. plan confirmation, 2. isolation choice (worktree/branch), 3. cleanup confirmation — before you
-  remove any worktree, delete any branch, or move any hand-off file.
+  remove any worktree, delete any branch, or move any hand-off file, 4. dependency fix — before a
+  subagent writes to another repo (Step 8).
 - **You start in plan mode — that IS the plan gate.** The session launches in plan mode, so the
   harness blocks every edit until you present a plan and the user approves it (Step 1). Don't try
   to work around it. **Approving the plan is NOT authorization to edit in place:** the moment you
@@ -55,7 +59,8 @@ deletes the worktree and the branch outside the gate. Step 9 removes a worktree,
 - **Everything between the gates runs autonomously** — implementation, tests, and review need
   no questions. Do not ask permission for ordinary edits/commands; just do the work.
 - **Cross-project changes are never made inline.** If the task needs a change in a related
-  project, emit a hand-off prompt (see Step 8) instead of editing it.
+  project, emit a hand-off prompt (see Step 8) instead of editing it. The only exception is a
+  dependency fix that the user approves at gate 4. A subagent makes it, never this session.
 
 ## Steps
 
@@ -192,6 +197,9 @@ Present a clear summary so the user can review and decide what to do next:
   plus the key hunks so they can see what changed);
 - the **test result** (and rubocop, if run);
 - any **cross-project hand-off** files written to `$CW_HANDOFFS/` in Step 8, by full path;
+- any **dependency fix** from Step 8: the repo, the worktree path, its branch, its diff
+  (`git -C <worktree> diff --stat` and the key hunks), and its test result. Name each temporary
+  Gemfile `path:` line, and tell the user not to commit it;
 - what the Step 1 sweep found — the worktrees Step 9 dropped, the ones it kept and why, or that
   there was nothing to drop.
 
@@ -200,10 +208,40 @@ themselves when and how they choose. Do not ask "should I commit?" or offer to d
 the reviewed, uncommitted changes is the end of your job — **unless** the user explicitly tells you
 to commit / push / merge / open a PR, in which case carry out exactly that request and then stop.
 
-### 8. Cross-project hand-off (only if needed)
+### 8. Cross-project change (only if needed)
 If the task requires changes in a related project (e.g. this repo needs a new method in another
-gem):
-- Do **not** edit that project.
+gem), you have two options: a **dependency fix** by a subagent, or a **hand-off**. Do **not** edit
+that project yourself in either case.
+
+**Dependency fix (GATE).** Use it only for a bug or a missing piece in another repo that blocks
+this task. The blocking repo is often unknown when the session starts, so the gate runs when the
+block shows:
+
+1. Name the blocking repo and the bug. Show the evidence: the failing spec or the stack trace.
+2. Test if this session can write that repo:
+   ```
+   touch <dep>/.git/cw-write-test && rm <dep>/.git/cw-write-test
+   ```
+   Under `cwl` the sandbox refuses the write, and no gate can change that. If the test fails, skip
+   the gate and write a hand-off.
+3. **GATE 4**: ask with `AskUserQuestion`. The options are "fix `<org>/<repo>` with a subagent" and
+   "write a hand-off". An approval covers that one repo for this one task. Ask again for each
+   other repo.
+4. On approval, spawn a `general-purpose` subagent with a self-contained prompt. The hand-off text
+   below is a good base. Tell the subagent all of these rules:
+   - Create a new worktree and work only there:
+     `git -C <dep> worktree add <dep>/.claude/worktrees/<branch> -b <branch>`.
+   - Never edit the main checkout of `<dep>`, and never touch another repo.
+   - Write a failing spec first, then fix the code, then run the specs and rubocop of `<dep>`.
+   - Do not `git add`, `git commit`, `git push`, or open a PR.
+   - Report the worktree path, the branch, a summary, and the test result.
+5. To test this repo against the fix, you may point the `Gemfile` at the worktree with `path:`.
+   That line is temporary. Name it in Step 7, and never commit it.
+6. Step 9 of this session never drops the dependency worktree. A later session of `<dep>` drops it.
+
+If the user chooses the hand-off, or the write test fails, continue below.
+
+**Hand-off.**
 - Write a self-contained hand-off prompt — target project, what to change, required
   API/signature, why, and how this repo will consume it.
 - Print it AND save it to the shared inbox at

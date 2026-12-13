@@ -132,6 +132,13 @@ parents, so the worktree directory cannot be deleted either. Claude Code takes t
 `cwl` session therefore cannot drop a worktree that it entered, not even the one that Step 2 made
 for it. Only a worktree that the session created and never entered removes in the session.
 
+**A subagent shares the boundary of its session.** It runs in the same Claude Code process, with
+the same settings and the same sandbox. `/feature` Step 8 lets a subagent fix a blocking bug in
+another repo after gate 4, in a new worktree of that repo. Under `cw` that gate is policy only, not
+a boundary. Under `cwl` the write fails, and nothing widens the sandbox during a session, so Step 8
+tests the write first and falls back to a hand-off. Do not answer this with a launch option that
+widens `cwl`: the user decided to keep `cwl` confined to one repo.
+
 **The drop queue is where a blocked worktree goes.** `cwl` exports `CW_DROPS`, a per-repo file
 under `$CW_HANDOFFS/drops/`. Step 9 appends `<worktree path> TAB <branch> TAB merged|unmerged` to
 it, and `process_drops` in `bin/cwl` runs the queue in bash — outside the sandbox — before the

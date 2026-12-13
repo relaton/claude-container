@@ -35,6 +35,13 @@ nothing to copy around by hand. When the merged work implements a hand-off, that
 archive the file into `workspace/HANDOFFS/done/` — it asks first, and it moves the file rather than
 deleting it. Nothing else retires a hand-off, so you can always do it by hand.
 
+A bug in another repo can block the task, for example a `pubid/pubid` bug that blocks
+`relaton/relaton`. The workflow then asks you how to continue: fix it with a subagent, or write a
+hand-off. You approve each repo when the block shows, so you do not name it at launch. The subagent
+works in a new worktree of that repo, under `.claude/worktrees/<branch>`. It does not commit, push or
+open a PR. The session shows both diffs at the end, and you commit each repo. A subagent shares the
+boundary of its session, so under `cwl` the write fails, and the workflow always writes a hand-off.
+
 ## One-time setup
 
 ```bash
