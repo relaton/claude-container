@@ -83,6 +83,10 @@ RUN mkdir -p ~/.local/bin ~/.local/share ~/.claude/commands \
 RUN mkdir -p ~/.config/mise \
  && printf '[tools]\nruby = "3.4"\n' > ~/.config/mise/config.toml
 
+RUN printf 'node = "lts"\n' >> ~/.config/mise/config.toml \
+ && mkdir -p ~/.config/git \
+ && printf '%s\n' '**/.claude/settings.local.json' > ~/.config/git/ignore
+
 # No ENTRYPOINT and no CMD, on purpose. The devcontainer runs `sleep infinity` on
 # this image, and an ENTRYPOINT would wrap that command. `cw` needs no entrypoint
 # either: it runs cw-session-setup itself, as the command of a `docker exec`.
