@@ -512,6 +512,27 @@ Five consequences to know about:
   Run `npm ci` one time in the container. For a new Node project, add a volume line to
   `../.devcontainer/docker-compose.yml` and a `chown` line to `post-create.sh`, then rebuild.
 
+## Memory and freezes
+
+All `cw` sessions, their test runs and VS Code share one container, and so one memory pool.
+When that pool is full, the kernel swaps the Claude processes out, and every session freezes.
+
+- **Give Docker Desktop 16 GiB of memory and 4 GiB of swap.** Set them in Settings → Resources.
+  The default of 8 GiB and 1 GiB of swap is too small for more than two sessions with tests.
+- **The compose file sets `init: true`.** Docker then runs `tini` as PID 1, which removes the
+  zombie processes. `sleep infinity` does not remove them. An existing container gets the change
+  only when you recreate it:
+  `docker compose -f ../.devcontainer/docker-compose.yml up -d --force-recreate dev`.
+  This stops every session and VS Code window in the container.
+- **`cw` stops orphan test workers** before and after each session. A stopped
+  `@cloudflare/vitest-pool-workers` run leaves its `workerd` processes under PID 1, at about
+  250 MiB each. `cw` sends `SIGKILL` to each live `workerd` or `esbuild` whose parent is PID 1.
+  `workerd` blocks `SIGTERM`, so a plain `pkill` does not stop it. A live test
+  run owns its workers, so it is safe. A `workerd` that you start on purpose with `nohup` is
+  also stopped.
+- To see the pressure, run `docker exec ribose-dev-dev-1 cat /proc/pressure/memory`. A `full`
+  value above about 5 means that the sessions wait for memory.
+
 ## Notes & caveats
 
 - The session starts in **plan mode** (`--permission-mode plan`), so Claude must present a plan
