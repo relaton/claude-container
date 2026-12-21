@@ -15,6 +15,7 @@ contract. This file records the rules that are easy to break.
 | `Dockerfile`, `session-setup.sh` | The image, built by `../.devcontainer/docker-compose.yml`, and the per-session setup that `cw` execs. |
 | `image/settings.json` | Baked into the image. `cw` only. `cwl` does not read it. |
 | `image/commands/feature.md` | The `/feature` workflow. Both launchers use it. |
+| `image/agents/cheap-worker.md` | A Haiku subagent. `session-setup.sh` seeds it for `cw`; `bin/install-local` links it for `cwl`. |
 
 `RIBOSE_ROOT` is the parent of this repo. Both launchers derive it the same way.
 

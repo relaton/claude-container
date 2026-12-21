@@ -388,6 +388,7 @@ workspace/                       # ← mounted read-write at /workspaces
 | `bin/cwl` | host launcher (no Docker); same resolution, but generates per-session sandbox settings and file-tool deny rules. |
 | `bin/install-local` | one-time host setup for `cwl`: symlinks the skill and `mkworktree`, checks prerequisites. |
 | `image/commands/feature.md` | the `/feature` workflow skill (baked into the image). |
+| `image/agents/cheap-worker.md` | a Haiku subagent for search, simple edits and test runs. Both launchers use it. |
 | `image/settings.json` | container Claude defaults (model = opus). |
 | `session-setup.sh` | run by `cw` through `docker exec`: checks the Ruby install, re-seeds the skill if the volume hid it, pre-accepts folder trust. |
 

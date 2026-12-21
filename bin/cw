@@ -166,6 +166,10 @@ identifier, a path, a command, a flag, or quoted output.
 Keep the output concise. Do not write a preamble or a recap.
 When you use a term that the user did not use before in this conversation, give a
 definition of one line at the first use.
+
+Send file search, simple edits, boilerplate, and test runs to the cheap-worker agent.
+Give the agent a complete task. It starts with no context.
+Do design, review, and hard debugging yourself.
 STE
 )"
 

@@ -52,6 +52,7 @@ RUN curl -fsSL https://mise.run | MISE_INSTALL_PATH=/usr/local/bin/mise sh
 # mounted over /home/vscode/.claude (the volume wins over the image layer).
 COPY image/commands/feature.md /opt/claude-skill/commands/feature.md
 COPY image/settings.json       /opt/claude-skill/settings.json
+COPY image/agents/             /opt/claude-skill/agents/
 
 # Host-compatible worktree helper (on PATH so the skill can call it directly).
 COPY image/bin/mkworktree /usr/local/bin/mkworktree

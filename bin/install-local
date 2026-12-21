@@ -13,6 +13,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 CMD_DIR="${HOME}/.claude/commands"
+AGENT_DIR="${HOME}/.claude/agents"
 BIN_DIR="${HOME}/.local/bin"
 
 link() {
@@ -30,9 +31,10 @@ link() {
 }
 
 echo "install-local: linking image assets"
-mkdir -p "${CMD_DIR}" "${BIN_DIR}"
+mkdir -p "${CMD_DIR}" "${AGENT_DIR}" "${BIN_DIR}"
 link "${REPO_DIR}/image/commands/feature.md" "${CMD_DIR}/feature.md"
 link "${REPO_DIR}/image/bin/mkworktree"      "${BIN_DIR}/mkworktree"
+link "${REPO_DIR}/image/agents/cheap-worker.md" "${AGENT_DIR}/cheap-worker.md"
 
 echo "install-local: checking prerequisites"
 missing=0

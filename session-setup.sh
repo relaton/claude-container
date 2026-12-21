@@ -30,6 +30,10 @@ mkdir -p "${HOME}/.claude/commands"
 if [ -f /opt/claude-skill/commands/feature.md ]; then
   cp /opt/claude-skill/commands/feature.md "${HOME}/.claude/commands/feature.md"
 fi
+if [ -d /opt/claude-skill/agents ]; then
+  mkdir -p "${HOME}/.claude/agents"
+  cp /opt/claude-skill/agents/*.md "${HOME}/.claude/agents/"
+fi
 if [ ! -f "${HOME}/.claude/settings.json" ] && [ -f /opt/claude-skill/settings.json ]; then
   cp /opt/claude-skill/settings.json "${HOME}/.claude/settings.json"
 fi
