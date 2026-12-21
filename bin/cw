@@ -80,6 +80,16 @@ if [[ -z "${cid}" ]] || [[ "$(docker inspect -f '{{.State.Running}}' "${cid}" 2>
 fi
 [[ -n "${cid}" ]] || die "the devcontainer is not running."
 
+ORPHAN_NAMES='workerd|esbuild'
+ORPHAN_SELECTOR=(-r R,S,D,T -P 1 -x "${ORPHAN_NAMES}")
+reap_orphans() {
+  local count
+  count="$(docker exec "${cid}" pgrep -c "${ORPHAN_SELECTOR[@]}" 2>/dev/null || true)"
+  [[ "${count:-0}" -gt 0 ]] || return 0
+  docker exec "${cid}" pkill -KILL "${ORPHAN_SELECTOR[@]}" 2>/dev/null || true
+  echo "cw: stopped ${count} orphan test worker(s) (${ORPHAN_NAMES})." >&2
+}
+
 # Cross-project hand-off inbox. It lives at the workspace root, beside the org dirs,
 # so the container sees it at /workspaces/HANDOFFS. Create it here so it is owned by
 # the host user.
@@ -189,14 +199,19 @@ echo "cw: project=${target}  (in the shared devcontainer; the whole workspace is
 [[ -n "$task" ]] && echo "cw: task=${task}" >&2
 
 # cw-session-setup re-seeds the skill, pre-accepts folder trust for the working dir,
-# and then execs the command below. The launcher does not `exec` docker itself, so a
-# future post-session step can still run here.
+# and then execs the command below.
 # Allocate a TTY only when there is one. `docker exec -t` fails outright with
 # "stdin is not a terminal", which would make cw unusable from a pipe or a script.
 exec_args=(-i)
 [[ -t 0 && -t 1 ]] && exec_args+=(-t)
 
+reap_orphans
+
+session_status=0
 docker exec "${exec_args[@]}" \
   -w "/workspaces/${target}" \
   "${env_args[@]}" \
-  "${cid}" /usr/local/bin/cw-session-setup "${cmd[@]}"
+  "${cid}" /usr/local/bin/cw-session-setup "${cmd[@]}" || session_status=$?
+
+reap_orphans
+exit "${session_status}"

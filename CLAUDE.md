@@ -72,6 +72,15 @@ cannot run them, and `npm ci` in the container would break the host. The volume 
 `../.devcontainer/docker-compose.yml` hides the host copy in the container only. A new volume
 mounts as root, so `post-create.sh` gives it to `vscode`. Add both lines for each new project.
 
+**Keep `init: true` in `../.devcontainer/docker-compose.yml`.** Without it, PID 1 is
+`sleep infinity`, which never reaps a zombie. Each exited shell of each session stayed in the
+process table: 8356 zombies after 12 days.
+
+**Keep `reap_orphans` in `bin/cw` narrow.** It stops only live processes whose parent is PID 1
+and whose name is in `ORPHAN_NAMES`. A dead vitest-pool-workers run leaves `workerd` there, and
+22 of them held 3.4 GiB of the 8 GiB VM. That filled the swap and froze every session. A wider
+match can stop a VS Code server or a process that a session started on purpose.
+
 **`cw` starts the container when VS Code has not.** `docker compose up -d` does **not** run
 `post-create.sh` — that is a devcontainer lifecycle hook, not a compose feature. Such a container
 can therefore lack Ruby and Claude Code, which live in the `home-local` volume. `session-setup.sh`
